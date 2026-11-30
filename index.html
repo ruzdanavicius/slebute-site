@@ -365,6 +365,14 @@
     .foot-grid { grid-template-columns: 1fr; }
     .store-qr { display: none; }
     .store-map { height: 210px; }
+    /* phones: slider arrows keep a 40px tap area but show only a small see-through disc, so they cover less of the photo */
+    .gal .gal-btn, .gal .gal-btn:hover { background: none; color: #fff; box-shadow: none; }
+    .gal .gal-btn::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(36,26,31,.45); box-shadow: 0 0 0 1px rgba(255,255,255,.35); z-index: -1; }
+    .gal .gal-btn svg { width: 16px; height: 16px; }
+    .gal .gal-prev { left: 2px; }
+    .gal .gal-next { right: 2px; }
+    .gal .gal-btn:focus-visible { outline: none; }
+    .gal .gal-btn:focus-visible::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .product .ph img { transition: none; } .sl-track { transition-duration: .01s; } }
 
