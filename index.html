@@ -790,7 +790,24 @@
     });
     lb.appendChild(s.track); lb.appendChild(close); lb.appendChild(count);
     if (photos.length > 1) { lb.appendChild(prev); lb.appendChild(next); }
-    function shut() { document.removeEventListener('keydown', key); lb.remove(); opener.focus(); }
+    // Phone Back button closes the photo instead of leaving the site: opening adds a history entry,
+    // Back (popstate) tears down; X / Esc / backdrop step back through that same entry.
+    var open = true, pushed = false, closing = false;
+    function teardown() {
+      if (!open) return;
+      open = false;
+      document.removeEventListener('keydown', key);
+      window.removeEventListener('popstate', teardown);
+      lb.remove(); opener.focus();
+    }
+    function shut() {
+      if (closing || !open) return; // a double tap must not step back twice and leave the site
+      closing = true;
+      if (pushed && history.state && history.state.slbLightbox) history.back(); // fires popstate → teardown
+      else teardown();
+    }
+    try { history.pushState({ slbLightbox: 1 }, ''); pushed = true; } catch (e) {}
+    window.addEventListener('popstate', teardown);
     function key(e) {
       if (e.key === 'Escape') shut();
       else if (e.key === 'ArrowLeft' && photos.length > 1) s.show(s.index() - 1);
