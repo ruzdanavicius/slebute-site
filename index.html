@@ -273,6 +273,12 @@
   .gal-btn svg { width: 18px; height: 18px; }
   .gal-prev { left: 10px; }
   .gal-next { right: 10px; }
+  /* product photo slider: see-through dark disc with a white chevron (lightbox keeps its own style) */
+  .gal .gal-btn, .gal .gal-btn:hover { background: none; color: #fff; box-shadow: none; }
+  .gal .gal-btn::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: rgba(36,26,31,.45); box-shadow: 0 0 0 1px rgba(255,255,255,.35); z-index: -1; transition: background .15s; }
+  .gal .gal-btn:hover::before { background: rgba(36,26,31,.62); }
+  .gal .gal-btn:focus-visible { outline: none; }
+  .gal .gal-btn:focus-visible::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
   .gal-dots { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; display: flex; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(36,26,31,.5); }
   .gal-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.55); cursor: pointer; }
   .gal-dot[aria-current="true"] { background: #fff; width: 18px; border-radius: 4px; }
@@ -365,14 +371,11 @@
     .foot-grid { grid-template-columns: 1fr; }
     .store-qr { display: none; }
     .store-map { height: 210px; }
-    /* phones: slider arrows keep a 40px tap area but show only a small see-through disc, so they cover less of the photo */
-    .gal .gal-btn, .gal .gal-btn:hover { background: none; color: #fff; box-shadow: none; }
-    .gal .gal-btn::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(36,26,31,.45); box-shadow: 0 0 0 1px rgba(255,255,255,.35); z-index: -1; }
+    /* phones: smaller see-through disc (40px tap area kept), so the arrows cover less of the photo */
+    .gal .gal-btn::before { inset: 6px; }
     .gal .gal-btn svg { width: 16px; height: 16px; }
     .gal .gal-prev { left: 2px; }
     .gal .gal-next { right: 2px; }
-    .gal .gal-btn:focus-visible { outline: none; }
-    .gal .gal-btn:focus-visible::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .product .ph img { transition: none; } .sl-track { transition-duration: .01s; } }
 
