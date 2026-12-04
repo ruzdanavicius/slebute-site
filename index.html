@@ -81,7 +81,7 @@
           "opens": "00:00",
           "closes": "00:00",
           "validFrom": "2026-10-21",
-          "validThrough": "2026-12-20"
+          "validThrough": "2026-12-13"
         }
       ]
     },
@@ -397,7 +397,7 @@
 <body>
 
 <div class="announce" id="closureBar" role="note">
-  Šeškinės parduotuvė uždaryta, atsidarome gruodžio 21 d. Dirbame Pašilaičiuose. <a href="#parduotuves">Kaip mus rasti</a>
+  Šeškinės parduotuvė uždaryta, atsidarome gruodžio 14 d. Dirbame Pašilaičiuose. <a href="#parduotuves">Kaip mus rasti</a>
 </div>
 
 <header class="site-head">
@@ -502,8 +502,8 @@
           <span class="pill" data-pill="seskine"><span class="dot"></span><span class="pill-text"></span></span>
           <p class="addr">Šeškinės g. 32, Vilnius, 07157</p>
           <div class="closure when-closed" role="note">
-            <b>Uždaryta iki gruodžio 21 d.</b>
-            Dėl prekybos centro ir pasažo remonto darbų parduotuvė uždaryta. Atsidarome gruodžio 21 d. Atsiprašome už nepatogumus.
+            <b>Uždaryta iki gruodžio 14 d.</b>
+            Dėl prekybos centro ir pasažo remonto darbų parduotuvė uždaryta. Atsidarome gruodžio 14 d. Atsiprašome už nepatogumus.
             <br>Kviečiame į <a href="#pasilaiciai-card">Pašilaičius, Laisvės pr. 82</a>.
           </div>
           <dl class="hours when-open" data-hours="seskine"></dl>
@@ -574,10 +574,10 @@
   function week(weekday, saturday) { return { 0: null, 1: weekday, 2: weekday, 3: weekday, 4: weekday, 5: weekday, 6: saturday }; }
   var STORES = [
     { key: 'pasilaiciai', name: 'Pašilaičiai', loc: 'Pašilaičiuose', hours: week([600, 1080], [600, 900]) },
-    // Šeškinė is closed for renovation until 2026-12-21 (00:00 Vilnius time, UTC+2 in winter).
+    // Šeškinė is closed for renovation until 2026-12-14 (00:00 Vilnius time, UTC+2 in winter).
     // After that the card shows hours + map again and the status becomes live, no redeploy needed.
     { key: 'seskine', name: 'Šeškinė', loc: 'Šeškinėje', hours: week([600, 1110], [600, 900]),
-      reopen: '2026-12-21', reopenLong: 'gruodžio 21 d.', reopenShort: 'gruod. 21 d.' }
+      reopen: '2026-12-14', reopenLong: 'gruodžio 14 d.', reopenShort: 'gruod. 14 d.' }
   ];
   var DAY_ACC = ['sekmadienį', 'pirmadienį', 'antradienį', 'trečiadienį', 'ketvirtadienį', 'penktadienį', 'šeštadienį'];
 
