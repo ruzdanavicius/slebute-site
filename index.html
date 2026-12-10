@@ -966,7 +966,15 @@
       yes = true;
       text = store.loc + ' yra';
       var colours = (feedStore.colors || []).filter(function (c) { return c.sizes && c.sizes.length; });
-      if (colours.length) {
+      var allOne = colours.length && colours.every(function (c) {
+        return c.sizes.every(function (z) { return /^one$/i.test(String(z)); });
+      });
+      if (allOne) {
+        // One size only: list the colours, and say "Vienas dydis" once on its own line.
+        pop.appendChild(node('b', null, 'Turimos spalvos'));
+        colours.forEach(function (c) { pop.appendChild(node('div', null, niceColour(c.name))); });
+        pop.appendChild(node('div', null, 'Vienas dydis'));
+      } else if (colours.length) {
         pop.appendChild(node('b', null, 'Turimi dydžiai ir spalvos'));
         colours.forEach(function (c) {
           pop.appendChild(node('div', null, niceColour(c.name) + ': ' + sortSizes(c.sizes).map(niceSize).join(', ')));
