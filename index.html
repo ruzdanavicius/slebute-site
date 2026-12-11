@@ -253,6 +253,7 @@
   .srow { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 36px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: .875rem; text-align: left; cursor: help; }
   .srow .pop { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 20; padding: 10px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 400; font-size: .8rem; line-height: 1.5; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
   .srow .pop b { display: block; margin-bottom: 4px; font-weight: 600; }
+  .srow .pop .pop-note { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.75); }
   .srow.open .pop { display: block; }
   @media (hover: hover) { .srow:hover .pop, .srow:focus-visible .pop { display: block; } }
   .srow.yes { color: var(--ok); font-weight: 500; }
@@ -961,7 +962,7 @@
         // One size only: list the colours, and say "Vienas dydis" once on its own line.
         pop.appendChild(node('b', null, 'Turimos spalvos'));
         colours.forEach(function (c) { pop.appendChild(node('div', null, niceColour(c.name))); });
-        pop.appendChild(node('div', null, 'Vienas dydis'));
+        pop.appendChild(node('div', 'pop-note', 'Dydis: vienas dydis'));
       } else if (colours.length) {
         pop.appendChild(node('b', null, 'Turimi dydžiai ir spalvos'));
         colours.forEach(function (c) {
