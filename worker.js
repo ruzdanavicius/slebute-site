@@ -1,28 +1,87 @@
 // Serves the static site as-is, plus two small API routes: the contact
 // form, and a cached read of the featured-products feed. Everything else
 // falls straight through to the static assets — see wrangler.jsonc's
-// "assets" binding.
+// "assets" binding. "run_worker_first" there makes every request (static
+// files included) pass through fetch() below, so the HTTPS redirect and the
+// security headers apply to the whole site, not just the API routes.
 import { EmailMessage } from 'cloudflare:email';
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (url.pathname === '/api/contact' && request.method === 'POST') {
-      return handleContact(request, env);
+    // Plain http:// used to serve the page unencrypted. Send it to https://
+    // (308 keeps the method, so a POST stays a POST). Local `wrangler dev`
+    // runs on http://localhost, so leave that alone.
+    if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 308);
     }
 
-    if (url.pathname === '/api/featured' && request.method === 'GET') {
-      return handleFeatured(ctx);
-    }
-
-    if (url.pathname.startsWith('/img/') && request.method === 'GET') {
-      return handleImage(url, ctx);
-    }
-
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(await route(request, env, ctx, url));
   }
 };
+
+async function route(request, env, ctx, url) {
+  if (url.pathname === '/api/contact' && request.method === 'POST') {
+    return handleContact(request, env);
+  }
+
+  if (url.pathname === '/api/featured' && request.method === 'GET') {
+    return handleFeatured(ctx);
+  }
+
+  if (url.pathname.startsWith('/img/') && request.method === 'GET') {
+    return handleImage(url, ctx);
+  }
+
+  return env.ASSETS.fetch(request);
+}
+
+// Browser-side protections sent with every response.
+// - HSTS: once a visitor has been here over https, their browser refuses
+//   plain http for a year. No includeSubDomains/preload — opt in later on
+//   purpose, since those are hard to undo.
+// - CSP: only this site, Google Fonts and the Google Maps embeds may load.
+//   'unsafe-inline' stays for scripts and styles because index.html keeps its
+//   script and styles inline (and Cloudflare injects a small inline script);
+//   the rest still blocks plugins, foreign <base>/<form> targets, foreign
+//   scripts and being framed by another site.
+// If the page later loads something from a new domain (analytics, a widget,
+// photos from elsewhere), add that domain here or the browser will block it.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "frame-src https://www.google.com https://maps.google.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  'upgrade-insecure-requests'
+].join('; ');
+
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Content-Security-Policy': CSP,
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin'
+};
+
+function withSecurityHeaders(response) {
+  // Responses from fetch()/cache/ASSETS have read-only headers — copy first.
+  const out = new Response(response.body, response);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    out.headers.set(name, value);
+  }
+  return out;
+}
 
 // Same anon key already embedded in index.html's page source (and in both
 // POS apps) — safe to hold here too, RLS on the underlying tables is the
@@ -148,6 +207,8 @@ async function handleImage(url, ctx) {
   return response;
 }
 
+const CONTACT_HOURLY_CAP = 20;
+
 async function handleContact(request, env) {
   let body;
   try {
@@ -173,6 +234,29 @@ async function handleContact(request, env) {
   }
   if (name.length > 200 || contact.length > 200 || message.length > 4000) {
     return jsonResponse({ ok: false, error: 'Tekstas per ilgas.' }, 400);
+  }
+
+  // Flood protection, two layers. A script that skips the honeypot could
+  // otherwise fill the D1 table and the owner's inbox.
+  //  1. Per visitor: CONTACT_LIMITER (wrangler.jsonc) allows 3 a minute per IP.
+  //  2. Whole site: at most CONTACT_HOURLY_CAP stored messages per hour, which
+  //     also covers a flood spread over many IPs. Real traffic is a few a day.
+  const tooMany = { ok: false, error: 'Per daug užklausų. Pabandykite po kelių minučių arba paskambinkite.' };
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (env.CONTACT_LIMITER) {
+    const { success } = await env.CONTACT_LIMITER.limit({ key: 'contact:' + ip });
+    if (!success) return jsonResponse(tooMany, 429);
+  }
+  try {
+    const since = new Date(Date.now() - 3600 * 1000).toISOString();
+    const row = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM contact_submissions WHERE created_at > ?'
+    ).bind(since).first();
+    if (row && row.n >= CONTACT_HOURLY_CAP) return jsonResponse(tooMany, 429);
+  } catch (e) {
+    // A failed count must not block a real customer — the insert below
+    // reports its own errors.
+    console.error('Contact hourly cap check failed:', e);
   }
 
   try {
