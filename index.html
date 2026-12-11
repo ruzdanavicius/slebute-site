@@ -396,10 +396,6 @@
 </head>
 <body>
 
-<div class="announce" id="closureBar" role="note">
-  Šeškinės parduotuvė uždaryta, atsidarome gruodžio 14 d. Dirbame Pašilaičiuose. <a href="#parduotuves">Kaip mus rasti</a>
-</div>
-
 <header class="site-head">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Šlebutė, moteriški drabužiai, į pradžią">
@@ -495,17 +491,12 @@
         </div>
       </article>
 
-      <article class="store closed" id="seskine-card" data-store="seskine">
-        <div class="ph gal" data-gallery="seskine"><span class="badge when-closed">Uždaryta</span></div>
+      <article class="store" id="seskine-card" data-store="seskine">
+        <div class="ph gal" data-gallery="seskine"></div>
         <div class="info">
           <h3>Šeškinė · Pasažas</h3>
           <span class="pill" data-pill="seskine"><span class="dot"></span><span class="pill-text"></span></span>
           <p class="addr">Šeškinės g. 32, Vilnius, 07157</p>
-          <div class="closure when-closed" role="note">
-            <b>Uždaryta iki gruodžio 14 d.</b>
-            Dėl prekybos centro ir pasažo remonto darbų parduotuvė uždaryta. Atsidarome gruodžio 14 d. Atsiprašome už nepatogumus.
-            <br>Kviečiame į <a href="#pasilaiciai-card">Pašilaičius, Laisvės pr. 82</a>.
-          </div>
           <dl class="hours when-open" data-hours="seskine"></dl>
           <div class="store-media when-open">
             <div class="store-map">
@@ -516,7 +507,6 @@
               <span>Žemėlapio nuoroda telefone</span>
             </a>
           </div>
-          <div class="actions when-closed"><a class="btn btn-primary btn-sm" href="#pasilaiciai-card">Eiti į Pašilaičius</a></div>
         </div>
       </article>
     </div>
@@ -574,10 +564,8 @@
   function week(weekday, saturday) { return { 0: null, 1: weekday, 2: weekday, 3: weekday, 4: weekday, 5: weekday, 6: saturday }; }
   var STORES = [
     { key: 'pasilaiciai', name: 'Pašilaičiai', loc: 'Pašilaičiuose', hours: week([600, 1080], [600, 900]) },
-    // Šeškinė is closed for renovation until 2026-12-14 (00:00 Vilnius time, UTC+2 in winter).
-    // After that the card shows hours + map again and the status becomes live, no redeploy needed.
-    { key: 'seskine', name: 'Šeškinė', loc: 'Šeškinėje', hours: week([600, 1110], [600, 900]),
-      reopen: '2026-12-14', reopenLong: 'gruodžio 14 d.', reopenShort: 'gruod. 14 d.' }
+    // A long closure: add reopen: 'YYYY-MM-DD', reopenLong, reopenShort to a store (see git history, PR #5).
+    { key: 'seskine', name: 'Šeškinė', loc: 'Šeškinėje', hours: week([600, 1110], [600, 900]) }
   ];
   var DAY_ACC = ['sekmadienį', 'pirmadienį', 'antradienį', 'trečiadienį', 'ketvirtadienį', 'penktadienį', 'šeštadienį'];
 
