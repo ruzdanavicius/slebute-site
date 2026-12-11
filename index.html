@@ -266,6 +266,10 @@
   .comp[open] summary::after { transform: translateY(2px) rotate(-135deg); }
   .comp summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   .comp ul { margin: 0; padding: 0 0 4px; list-style: none; font-size: .875rem; line-height: 1.55; color: var(--ink); }
+  @media (min-width: 561px) {
+    .comp summary { min-height: 0; padding: 10px 0 2px; justify-content: flex-start; cursor: default; color: var(--ink); }
+    .comp summary::after, .comp[open] summary::after { content: ":"; width: auto; height: auto; margin: 0; border: 0; transform: none; transition: none; }
+  }
 
   /* photo galleries (stores + products) */
   .gal { position: relative; }
@@ -993,6 +997,21 @@
     return row;
   }
 
+  // "Sudėtis" expands only on phones (same 560px breakpoint as the CSS).
+  // On wider screens it stays open and the label can't be clicked or tabbed to.
+  var PHONE = window.matchMedia('(max-width: 560px)');
+  function syncComp(d) {
+    var s = d.querySelector('summary');
+    if (PHONE.matches) { d.open = false; s.removeAttribute('tabindex'); }
+    else { d.open = true; s.tabIndex = -1; }
+  }
+  function onPhoneChange() { document.querySelectorAll('details.comp').forEach(syncComp); }
+  if (PHONE.addEventListener) PHONE.addEventListener('change', onPhoneChange);
+  else if (PHONE.addListener) PHONE.addListener(onPhoneChange);
+  document.addEventListener('click', function (e) {
+    if (!PHONE.matches && e.target.closest('.comp summary')) e.preventDefault();
+  });
+
   function renderStockCard(item, showNewTag) {
     var article = node('article', 'product');
     var ph = node('div', 'ph gal');
@@ -1021,8 +1040,9 @@
     });
     body.appendChild(avail);
 
-    // Fabric composition ("Sudėtis"): collapsed by default, one fibre per line
-    // when opened. No composition in the feed → no section at all.
+    // Fabric composition ("Sudėtis"): one fibre per line. Phones: collapsed,
+    // tap to open. Wider screens: always open, plain "Sudėtis:" label (syncComp).
+    // No composition in the feed → no section at all.
     var fibres = typeof item.composition === 'string'
       ? item.composition.split(',').map(function (s) { return s.trim(); }).filter(Boolean)
       : [];
@@ -1032,6 +1052,7 @@
       var list = node('ul', null);
       fibres.forEach(function (f) { list.appendChild(node('li', null, f)); });
       comp.appendChild(list);
+      syncComp(comp);
       body.appendChild(comp);
     }
     article.appendChild(body);
