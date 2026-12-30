@@ -82,6 +82,13 @@
           "closes": "00:00",
           "validFrom": "2026-10-21",
           "validThrough": "2026-12-13"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "opens": "10:00",
+          "closes": "16:00",
+          "validFrom": "2026-12-31",
+          "validThrough": "2026-12-31"
         }
       ]
     },
@@ -116,6 +123,15 @@
           "dayOfWeek": "Saturday",
           "opens": "10:00",
           "closes": "15:00"
+        }
+      ],
+      "specialOpeningHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "opens": "10:00",
+          "closes": "16:00",
+          "validFrom": "2026-12-31",
+          "validThrough": "2026-12-31"
         }
       ]
     }
@@ -539,7 +555,7 @@
     </div>
     <div>
       <h4>Darbo laikas</h4>
-      <ul><li>Pašilaičiai: I–V 10:00–18:00, VI 10:00–15:00</li><li>Šeškinė: I–V 10:00–18:30, VI 10:00–15:00</li><li>VII ir valstybinių švenčių dienomis nedirbame</li></ul>
+      <ul><li>Pašilaičiai: I–V 10:00–18:00, VI 10:00–15:00</li><li>Šeškinė: I–V 10:00–18:30, VI 10:00–15:00</li><li>VII ir valstybinių švenčių dienomis nedirbame</li><li id="footer-special" hidden></li></ul>
     </div>
     <div>
       <h4>Sekite mus</h4>
@@ -597,6 +613,10 @@
   // Lithuanian public holidays: the shops are closed on all of them (and every Sunday).
   // Fixed dates as "month-day". Easter Sunday is a Sunday anyway, so only Easter Monday is added.
   var FIXED_HOLIDAYS = ['1-1', '2-16', '3-11', '5-1', '6-24', '7-6', '8-15', '11-1', '11-2', '12-24', '12-25', '12-26'];
+  // One-off shorter days, both stores: 'YYYY-M-D' → hours + label. The hours lists show one from a week before until it passes.
+  // Keep specialOpeningHoursSpecification in the JSON-LD above in step.
+  var SPECIAL_DAYS = { '2026-12-31': { hours: [600, 960], label: 'Gruodžio 31 d.' } };
+  function specialOn(date) { return SPECIAL_DAYS[date.year + '-' + date.month + '-' + date.day] || null; }
   function easterMonday(year) { // Gregorian Easter (Meeus/Jones/Butcher) + 1 day
     var a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4,
         f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
@@ -617,6 +637,8 @@
   }
   // opening hours of a store on a calendar date, or null when closed that day
   function hoursOn(store, date) {
+    var special = specialOn(date);
+    if (special) return special.hours;
     return isHoliday(date.year, date.month, date.day) ? null : store.hours[date.dow];
   }
   function closedLong(store) {
@@ -643,7 +665,12 @@
   }
 
   function renderHours() {
-    var today = vilnius().dow;
+    var t = vilnius(), specialToday = specialOn(t), today = specialToday ? -1 : t.dow, special = null;
+    for (var n = 0; n <= 7 && !special; n++) special = specialOn(addDays(t, n));
+    var specialHours = special ? clock(special.hours[0]) + '–' + clock(special.hours[1]) : '';
+    var foot = document.getElementById('footer-special');
+    foot.hidden = !special;
+    foot.textContent = special ? special.label + ' dirbame ' + specialHours : '';
     document.querySelectorAll('dl[data-hours]').forEach(function (dl) {
       var store = STORES.filter(function (s) { return s.key === dl.dataset.hours; })[0];
       if (!store) return;
@@ -655,6 +682,13 @@
         if (row[1].indexOf(today) > -1) { dt.className = dd.className = 'today'; }
         dl.appendChild(dt); dl.appendChild(dd);
       });
+      if (special) {
+        var sdt = document.createElement('dt'), sdd = document.createElement('dd');
+        sdt.textContent = special.label;
+        sdd.textContent = specialHours;
+        if (specialToday) { sdt.className = sdd.className = 'today'; }
+        dl.appendChild(sdt); dl.appendChild(sdd);
+      }
     });
   }
 
