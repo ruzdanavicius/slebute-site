@@ -32,6 +32,9 @@ npx wrangler dev
 - `assets/` — local images
 - `worker.js` — the Worker entry point: serves static assets for everything
   except `POST /api/contact`, which it handles itself
+- `settings.js` — opening hours, special days, closures, phones and the notice line.
+  Edited in SlebuteApp (Svetainė); the Worker writes them into the page. If Supabase
+  is down it uses the last good copy (D1), then the hours built into `index.html`
 - `wrangler.jsonc` — Worker config (static assets binding + the
   `slebute-contacts` D1 database binding)
 - `.assetsignore` — keeps `worker.js`/`wrangler.jsonc`/this file out of the

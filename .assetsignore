@@ -1,4 +1,5 @@
 worker.js
+settings.js
 wrangler.jsonc
 README.md
 .gitignore

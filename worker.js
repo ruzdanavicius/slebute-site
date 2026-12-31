@@ -5,6 +5,7 @@
 // files included) pass through fetch() below, so the HTTPS redirect and the
 // security headers apply to the whole site, not just the API routes.
 import { EmailMessage } from 'cloudflare:email';
+import { getSettings, injectSettings } from './settings.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -35,7 +36,28 @@ async function route(request, env, ctx, url) {
     return handleImage(url, ctx);
   }
 
+  if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
+    return handlePage(request, env, ctx);
+  }
+
   return env.ASSETS.fetch(request);
+}
+
+// The page with the owner's current hours, phones and notice written into it
+// (see settings.js). Any failure here must still give the visitor the page.
+async function handlePage(request, env, ctx) {
+  // No conditional headers: a 304 would leave old hours in the visitor's browser.
+  const headers = new Headers(request.headers);
+  headers.delete('If-None-Match');
+  headers.delete('If-Modified-Since');
+  const [page, settings] = await Promise.all([
+    env.ASSETS.fetch(new Request(request, { headers })),
+    getSettings(env, ctx, SUPABASE_URL, SUPABASE_ANON_KEY).catch(function (e) {
+      console.error('Site settings failed:', e);
+      return null;
+    })
+  ]);
+  return page.status === 200 ? injectSettings(page, settings) : page;
 }
 
 // Browser-side protections sent with every response.
