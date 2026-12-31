@@ -651,7 +651,7 @@
     }
     var t = vilnius(), h = hoursOn(store, t), text;
     if (h && t.mins >= h[0] && t.mins < h[1]) {
-      return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]), hero: store.name + ': šiandien dirbame iki ' + clock(h[1]) };
+      return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]), hero: store.name + ': atidaryta' };
     }
     if (h && t.mins < h[0]) {
       text = 'Uždaryta. Kviečiame užsukti šiandien nuo ' + clock(h[0]);
