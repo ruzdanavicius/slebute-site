@@ -225,6 +225,7 @@
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
   .status-list { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 22px; }
   .status { display: inline-flex; align-items: center; gap: 8px; padding: .45rem .9rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: .875rem; }
+  .st-name { min-width: 5.4em; } /* same width for both shops, so the status words line up */
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
   .status.open .dot, .pill.open .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
   .hero-photo { border-radius: 28px; overflow: hidden; justify-self: end; width: 100%; background: var(--card); box-shadow: 0 24px 60px rgba(107,37,69,.14); border: 1px solid var(--line); }
@@ -459,8 +460,8 @@
         <a class="btn btn-ghost" href="#parduotuves">Rasti parduotuvę</a>
       </div>
       <div class="status-list" role="status">
-        <div class="status" data-status="pasilaiciai"><span class="dot"></span><span class="st-text">Pašilaičiai</span></div>
-        <div class="status" data-status="seskine"><span class="dot"></span><span class="st-text">Šeškinė</span></div>
+        <div class="status" data-status="pasilaiciai"><span class="dot"></span><span class="st-name">Pašilaičiai:</span> <span class="st-text"></span></div>
+        <div class="status" data-status="seskine"><span class="dot"></span><span class="st-name">Šeškinė:</span> <span class="st-text"></span></div>
       </div>
     </div>
     <div class="hero-photo">
@@ -647,11 +648,11 @@
   // { open, closed (long closure), text, hero } for one store, right now
   function stateOf(store) {
     if (closedLong(store)) {
-      return { open: false, closed: true, text: 'Uždaryta iki ' + store.reopenLong, hero: store.name + ': uždaryta. Atsidarome ' + store.reopenLong };
+      return { open: false, closed: true, text: 'Uždaryta iki ' + store.reopenLong, hero: 'uždaryta. Atsidarome ' + store.reopenLong };
     }
     var t = vilnius(), h = hoursOn(store, t), text;
     if (h && t.mins >= h[0] && t.mins < h[1]) {
-      return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]), hero: store.name + ': atidaryta' };
+      return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]), hero: 'Atidaryta' };
     }
     if (h && t.mins < h[0]) {
       text = 'Uždaryta. Kviečiame užsukti šiandien nuo ' + clock(h[0]);
@@ -661,7 +662,7 @@
         if (nh) { text = 'Uždaryta. Kviečiame užsukti ' + (i === 1 ? 'rytoj' : DAY_ACC[nd.dow]) + ' nuo ' + clock(nh[0]); break; }
       }
     }
-    return { open: false, text: text, hero: store.name + ': ' + lowerFirst(text) };
+    return { open: false, text: text, hero: lowerFirst(text) };
   }
 
   function renderHours() {
