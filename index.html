@@ -508,8 +508,8 @@
           <span class="pill" data-pill="pasilaiciai"><span class="dot"></span><span class="pill-text"></span></span>
           <p class="addr">Laisvės pr. 82, Vilnius, 06128</p>
           <p class="store-phone" data-phone="pasilaiciai" hidden></p>
-          <dl class="hours" data-hours="pasilaiciai"></dl>
-          <div class="store-media">
+          <dl class="hours when-open" data-hours="pasilaiciai"></dl>
+          <div class="store-media when-open">
             <div class="store-map">
               <iframe src="https://www.google.com/maps?q=%C5%A0lebut%C4%97%20Laisv%C4%97s%20pr.%2082%20Vilnius&amp;hl=lt&amp;z=16&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Šlebutė Pašilaičiai žemėlapyje"></iframe>
             </div>
@@ -649,8 +649,12 @@
   }
   function isHoliday(year, month, day) {
     if (FIXED_HOLIDAYS.indexOf(month + '-' + day) > -1) return true;
-    var em = easterMonday(year);
-    return month === em.month && day === em.day;
+    // Holidays that are always a Sunday matter only if a shop opens on Sundays:
+    // Mother's Day, Father's Day (first Sunday of May / June) and Easter Sunday.
+    var sunday = new Date(Date.UTC(year, month - 1, day)).getUTCDay() === 0;
+    if (sunday && day <= 7 && (month === 5 || month === 6)) return true;
+    var em = easterMonday(year), next = new Date(Date.UTC(year, month - 1, day + 1));
+    return (month === em.month && day === em.day) || (next.getUTCMonth() + 1 === em.month && next.getUTCDate() === em.day);
   }
   // the Vilnius calendar date n days after t: { dow, year, month, day }
   function addDays(t, n) {
@@ -719,7 +723,8 @@
 
     var foot = document.getElementById('footer-hours');
     var lines = STORES.map(function (s) {
-      var parts = [];
+      var parts = [], shut = closureOn(s, vilnius());
+      if (shut) return s.name + ': uždaryta iki ' + dateLt(shut.reopen);
       if (s.hours[1]) parts.push('I–V ' + range(s.hours[1]));
       if (s.hours[6]) parts.push('VI ' + range(s.hours[6]));
       if (s.hours[0]) parts.push('VII ' + range(s.hours[0]));
