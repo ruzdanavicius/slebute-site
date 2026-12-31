@@ -216,11 +216,8 @@
   .hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); line-height: 1.08; }
   .hero p.lead { font-size: 1.125rem; color: var(--muted); max-width: 34rem; margin: 18px 0 26px; }
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
-  .status-list { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 22px; }
-  .status { display: inline-flex; align-items: center; gap: 8px; padding: .45rem .9rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: .875rem; }
-  .st-name { min-width: 5.4em; } /* same width for both shops, so the status words line up */
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
-  .status.open .dot, .pill.open .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .pill.open .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
   .hero-photo { border-radius: 28px; overflow: hidden; justify-self: end; width: 100%; background: var(--card); box-shadow: 0 24px 60px rgba(107,37,69,.14); border: 1px solid var(--line); }
   .hero-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 50%; }
   .hero-tag { display: flex; flex-direction: column; padding: 2px 20px 4px; }
@@ -234,6 +231,24 @@
   .hero-tag-addr { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; }
   .pill.off { background: #EFE9EC; color: var(--muted); }
   .pill.off .dot { background: var(--off); }
+  /* desktop: the card is the only place with the shop status, so it gets its own line under the address, larger and without the pill */
+  @media (min-width: 901px) {
+    .hero { padding-block: 32px 0; }
+    .hero-photo img { aspect-ratio: 3 / 2; }
+    .hero-tag-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; }
+    .hero-tag-row > div, .hero-tag-name { display: contents; }
+    .hero-tag-name b { grid-area: 1 / 1; }
+    .hero-tag-addr { grid-area: 2 / 1; margin: 0; }
+    .hero-tag-row .btn { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+    .hero-tag-name .pill { grid-area: 3 / 1 / 4 / 3; justify-self: start; margin-top: 4px; padding: 0; background: none; font-size: .875rem; }
+    .hero-tag-name .pill.open, .hero-tag-name .pill.off { background: none; }
+    .hero-tag-name .pill.off { color: var(--ink); }
+  }
+  /* small laptops: a lower photo, so both shops' status fits on the first screen */
+  @media (min-width: 901px) and (max-height: 720px) {
+    .hero { padding-top: 24px; }
+    .hero-photo img { aspect-ratio: 16 / 9; }
+  }
 
 
   /* sections */
@@ -379,8 +394,8 @@
     .hero { grid-template-columns: 1fr; }
     .hero-photo { justify-self: stretch; order: -1; }
     .hero-photo img { aspect-ratio: 1 / 1; object-position: 62% 50%; } /* square on phones: keeps both faces, the sign and the bag */
-    /* phones and tablets: the hero card already shows both shops, hours and map links, so the buttons and status lines are desktop-only */
-    .cta-row, .status-list { display: none; }
+    /* phones and tablets: the hero card already shows both shops, hours and map links, so the buttons are desktop-only */
+    .cta-row { display: none; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .stores { grid-template-columns: 1fr; }
     .foot-grid { grid-template-columns: 1fr 1fr; }
@@ -456,10 +471,6 @@
       <div class="cta-row">
         <a class="btn btn-primary" href="#naujienos">Žiūrėti naujienas</a>
         <a class="btn btn-ghost" href="#parduotuves">Rasti parduotuvę</a>
-      </div>
-      <div class="status-list" role="status">
-        <div class="status" data-status="pasilaiciai"><span class="dot"></span><span class="st-name">Pašilaičiai:</span> <span class="st-text"></span></div>
-        <div class="status" data-status="seskine"><span class="dot"></span><span class="st-name">Šeškinė:</span> <span class="st-text"></span></div>
       </div>
     </div>
     <div class="hero-photo">
@@ -673,10 +684,10 @@
   function stateOf(store) {
     var t = vilnius(), h = hoursOn(store, t), text = 'Uždaryta', shut = closureOn(store, t);
     if (shut) {
-      return { open: false, closed: true, reopen: dateLt(shut.reopen), text: 'Uždaryta iki ' + dateLt(shut.reopen), hero: 'uždaryta. Atsidarome ' + dateLt(shut.reopen) };
+      return { open: false, closed: true, reopen: dateLt(shut.reopen), text: 'Uždaryta iki ' + dateLt(shut.reopen) };
     }
     if (h && t.mins >= h[0] && t.mins < h[1]) {
-      return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]), hero: 'Atidaryta' };
+      return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]) };
     }
     if (h && t.mins < h[0]) {
       text = 'Uždaryta. Kviečiame užsukti šiandien nuo ' + clock(h[0]);
@@ -686,7 +697,7 @@
         if (nh) { text = 'Uždaryta. Kviečiame užsukti ' + (i === 1 ? 'rytoj' : i < 8 ? DAY_ACC[nd.dow] : dateLt(iso(nd))) + ' nuo ' + clock(nh[0]); break; }
       }
     }
-    return { open: false, text: text, hero: lowerFirst(text) };
+    return { open: false, text: text };
   }
 
   // Special days and closures of the next 7 days: [label, text, is it today]
@@ -760,10 +771,6 @@
         var inCard = !!pill.closest('.store');
         pill.className = 'pill' + (st.open ? ' open' : (st.closed ? (inCard ? ' shut' : ' off') : (inCard ? '' : ' off')));
         pill.querySelector('.pill-text').textContent = st.text;
-      });
-      document.querySelectorAll('[data-status="' + store.key + '"]').forEach(function (line) {
-        line.classList.toggle('open', st.open);
-        line.querySelector('.st-text').textContent = st.hero;
       });
     });
     var bar = document.getElementById('closureBar');
