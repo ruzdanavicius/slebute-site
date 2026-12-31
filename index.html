@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="Šlebutė — drabužių parduotuvė Šeškinėje ir Pašilaičiuose, Vilniuje.">
 <meta name="twitter:image" content="https://slebute.lt/assets/seskine-outside.jpg">
 
-<script type="application/ld+json">
+<script type="application/ld+json" id="site-jsonld">
 {
   "@context": "https://schema.org",
   "@graph": [
@@ -76,13 +76,6 @@
         }
       ],
       "specialOpeningHoursSpecification": [
-        {
-          "@type": "OpeningHoursSpecification",
-          "opens": "00:00",
-          "closes": "00:00",
-          "validFrom": "2026-10-21",
-          "validThrough": "2026-12-13"
-        },
         {
           "@type": "OpeningHoursSpecification",
           "opens": "10:00",
@@ -327,6 +320,10 @@
   .store { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
   .store .ph { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
   .store .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .site-notice { margin: 0; padding: 10px 16px; background: var(--accent); color: var(--accent-ink); text-align: center; font-weight: 500; }
+  .site-notice[hidden], .store-phone[hidden] { display: none; }
+  .store-phone { margin: 0 0 10px; font-weight: 600; }
+  .store-phone a { color: var(--accent); display: inline-block; padding: 8px 0; }
   .store.closed .ph img { filter: saturate(.35) brightness(1.05); }
   .store .info { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
   .store h3 { font-size: 1.4rem; }
@@ -426,6 +423,7 @@
 </style>
 </head>
 <body>
+<p class="site-notice" id="site-notice" hidden></p>
 
 <header class="site-head">
   <div class="wrap">
@@ -509,6 +507,7 @@
           <h3>Pašilaičiai</h3>
           <span class="pill" data-pill="pasilaiciai"><span class="dot"></span><span class="pill-text"></span></span>
           <p class="addr">Laisvės pr. 82, Vilnius, 06128</p>
+          <p class="store-phone" data-phone="pasilaiciai" hidden></p>
           <dl class="hours" data-hours="pasilaiciai"></dl>
           <div class="store-media">
             <div class="store-map">
@@ -528,6 +527,7 @@
           <h3>Šeškinė · Pasažas</h3>
           <span class="pill" data-pill="seskine"><span class="dot"></span><span class="pill-text"></span></span>
           <p class="addr">Šeškinės g. 32, Vilnius, 07157</p>
+          <p class="store-phone" data-phone="seskine" hidden></p>
           <dl class="hours when-open" data-hours="seskine"></dl>
           <div class="store-media when-open">
             <div class="store-map">
@@ -556,7 +556,7 @@
     </div>
     <div>
       <h4>Darbo laikas</h4>
-      <ul><li>Pašilaičiai: I–V 10:00–18:00, VI 10:00–15:00</li><li>Šeškinė: I–V 10:00–18:30, VI 10:00–15:00</li><li>VII ir valstybinių švenčių dienomis nedirbame</li><li id="footer-special" hidden></li></ul>
+      <ul id="footer-hours"><li>Pašilaičiai: I–V 10:00–18:00, VI 10:00–15:00</li><li>Šeškinė: I–V 10:00–18:30, VI 10:00–15:00</li><li>VII ir valstybinių švenčių dienomis nedirbame</li></ul>
     </div>
     <div>
       <h4>Sekite mus</h4>
@@ -587,6 +587,8 @@
   <span>Parašykite mums</span>
 </button>
 
+<!-- Filled in by the Worker (settings.js) with what the owner set in SlebuteApp. Empty = the built-in hours below. -->
+<script type="application/json" id="site-settings">null</script>
 <script>
 (function () {
   'use strict';
@@ -595,9 +597,23 @@
   function week(weekday, saturday) { return { 0: null, 1: weekday, 2: weekday, 3: weekday, 4: weekday, 5: weekday, 6: saturday }; }
   var STORES = [
     { key: 'pasilaiciai', name: 'Pašilaičiai', loc: 'Pašilaičiuose', hours: week([600, 1080], [600, 900]) },
-    // A long closure: add reopen: 'YYYY-MM-DD', reopenLong, reopenShort to a store (see git history, PR #5).
     { key: 'seskine', name: 'Šeškinė', loc: 'Šeškinėje', hours: week([600, 1110], [600, 900]) }
   ];
+  // These hours are only the fallback. The live ones come from the Svetainė screen in SlebuteApp.
+  STORES.forEach(function (s) { s.days = { '2026-12-31': [600, 960] }; s.closures = []; s.phone = null; });
+  (function applySettings() {
+    var set = null;
+    try { set = JSON.parse(document.getElementById('site-settings').textContent); } catch (e) { /* keep the fallback */ }
+    if (!set || !set.stores) return;
+    STORES.forEach(function (s) {
+      var live = set.stores[s.key];
+      if (!live) return;
+      s.hours = week(live.week[0], live.week[1]);
+      s.hours[0] = live.week[2];
+      s.days = live.days; s.closures = live.closures; s.phone = live.phone;
+    });
+  })();
+  var MONTH_GEN = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
   var DAY_ACC = ['sekmadienį', 'pirmadienį', 'antradienį', 'trečiadienį', 'ketvirtadienį', 'penktadienį', 'šeštadienį'];
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -614,10 +630,15 @@
   // Lithuanian public holidays: the shops are closed on all of them (and every Sunday).
   // Fixed dates as "month-day". Easter Sunday is a Sunday anyway, so only Easter Monday is added.
   var FIXED_HOLIDAYS = ['1-1', '2-16', '3-11', '5-1', '6-24', '7-6', '8-15', '11-1', '11-2', '12-24', '12-25', '12-26'];
-  // One-off shorter days, both stores: 'YYYY-M-D' → hours + label. The hours lists show one from a week before until it passes.
-  // Keep specialOpeningHoursSpecification in the JSON-LD above in step.
-  var SPECIAL_DAYS = { '2026-12-31': { hours: [600, 960], label: 'Gruodžio 31 d.' } };
-  function specialOn(date) { return SPECIAL_DAYS[date.year + '-' + date.month + '-' + date.day] || null; }
+  function iso(date) { return date.year + '-' + pad(date.month) + '-' + pad(date.day); }
+  function dateLt(isoDate) { return MONTH_GEN[parseInt(isoDate.slice(5, 7), 10) - 1] + ' ' + parseInt(isoDate.slice(8), 10) + ' d.'; }
+  function upperFirst(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function range(h) { return h ? clock(h[0]) + '–' + clock(h[1]) : 'Nedirbame'; }
+  function hasSpecial(store, date) { return Object.prototype.hasOwnProperty.call(store.days, iso(date)); }
+  function closureOn(store, date) {
+    var d = iso(date);
+    return store.closures.filter(function (c) { return c.from <= d && d < c.reopen; })[0] || null;
+  }
   function easterMonday(year) { // Gregorian Easter (Meeus/Jones/Butcher) + 1 day
     var a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4,
         f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
@@ -636,62 +657,92 @@
     var d = new Date(Date.UTC(t.year, t.month - 1, t.day + n));
     return { dow: d.getUTCDay(), year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
   }
-  // opening hours of a store on a calendar date, or null when closed that day
+  // opening hours of a store on a calendar date, or null when closed that day.
+  // Order: closure, then special day, then public holiday, then the weekly hours.
+  // SlebuteApp's Svetainė screen previews the same rules: change both together.
   function hoursOn(store, date) {
-    var special = specialOn(date);
-    if (special) return special.hours;
+    if (closureOn(store, date)) return null;
+    if (hasSpecial(store, date)) return store.days[iso(date)];
     return isHoliday(date.year, date.month, date.day) ? null : store.hours[date.dow];
-  }
-  function closedLong(store) {
-    return !!store.reopen && Date.now() < Date.parse(store.reopen + 'T00:00:00+02:00');
   }
   // { open, closed (long closure), text, hero } for one store, right now
   function stateOf(store) {
-    if (closedLong(store)) {
-      return { open: false, closed: true, text: 'Uždaryta iki ' + store.reopenLong, hero: 'uždaryta. Atsidarome ' + store.reopenLong };
+    var t = vilnius(), h = hoursOn(store, t), text = 'Uždaryta', shut = closureOn(store, t);
+    if (shut) {
+      return { open: false, closed: true, reopen: dateLt(shut.reopen), text: 'Uždaryta iki ' + dateLt(shut.reopen), hero: 'uždaryta. Atsidarome ' + dateLt(shut.reopen) };
     }
-    var t = vilnius(), h = hoursOn(store, t), text;
     if (h && t.mins >= h[0] && t.mins < h[1]) {
       return { open: true, text: 'Šiandien dirbame iki ' + clock(h[1]), hero: 'Atidaryta' };
     }
     if (h && t.mins < h[0]) {
       text = 'Uždaryta. Kviečiame užsukti šiandien nuo ' + clock(h[0]);
     } else {
-      for (var i = 1; i <= 7; i++) {
+      for (var i = 1; i <= 120; i++) {
         var nd = addDays(t, i), nh = hoursOn(store, nd);
-        if (nh) { text = 'Uždaryta. Kviečiame užsukti ' + (i === 1 ? 'rytoj' : DAY_ACC[nd.dow]) + ' nuo ' + clock(nh[0]); break; }
+        if (nh) { text = 'Uždaryta. Kviečiame užsukti ' + (i === 1 ? 'rytoj' : i < 8 ? DAY_ACC[nd.dow] : dateLt(iso(nd))) + ' nuo ' + clock(nh[0]); break; }
       }
     }
     return { open: false, text: text, hero: lowerFirst(text) };
   }
 
+  // Special days and closures of the next 7 days: [label, text, is it today]
+  function comingUp(store) {
+    var t = vilnius(), rows = [];
+    for (var n = 0; n <= 7; n++) {
+      var d = addDays(t, n), id = iso(d);
+      store.closures.forEach(function (c) {
+        if (n > 0 && c.from === id) rows.push(['Nuo ' + dateLt(id), 'Uždaryta iki ' + dateLt(c.reopen), false]);
+      });
+      if (hasSpecial(store, d) && !closureOn(store, d)) rows.push([upperFirst(dateLt(id)), range(store.days[id]), n === 0]);
+    }
+    return rows;
+  }
+
   function renderHours() {
-    var t = vilnius(), specialToday = specialOn(t), today = specialToday ? -1 : t.dow, special = null;
-    for (var n = 0; n <= 7 && !special; n++) special = specialOn(addDays(t, n));
-    var specialHours = special ? clock(special.hours[0]) + '–' + clock(special.hours[1]) : '';
-    var foot = document.getElementById('footer-special');
-    foot.hidden = !special;
-    foot.textContent = special ? special.label + ' dirbame ' + specialHours : '';
+    var t = vilnius();
     document.querySelectorAll('dl[data-hours]').forEach(function (dl) {
       var store = STORES.filter(function (s) { return s.key === dl.dataset.hours; })[0];
       if (!store) return;
+      var today = hasSpecial(store, t) ? -1 : t.dow;
+      var rows = [['I–V', [1, 2, 3, 4, 5], store.hours[1]], ['VI', [6], store.hours[6]], ['VII', [0], store.hours[0]]].map(function (row) {
+        return [row[0], range(row[2]), row[1].indexOf(today) > -1];
+      }).concat(comingUp(store));
       dl.textContent = '';
-      [['I–V', [1, 2, 3, 4, 5], store.hours[1]], ['VI', [6], store.hours[6]], ['VII', [0], store.hours[0]]].forEach(function (row) {
+      rows.forEach(function (row) {
         var dt = document.createElement('dt'), dd = document.createElement('dd');
         dt.textContent = row[0];
-        dd.textContent = row[2] ? clock(row[2][0]) + '–' + clock(row[2][1]) : 'Nedirbame';
-        if (row[1].indexOf(today) > -1) { dt.className = dd.className = 'today'; }
+        dd.textContent = row[1];
+        if (row[2]) dt.className = dd.className = 'today';
         dl.appendChild(dt); dl.appendChild(dd);
       });
-      if (special) {
-        var sdt = document.createElement('dt'), sdd = document.createElement('dd');
-        sdt.textContent = special.label;
-        sdd.textContent = specialHours;
-        if (specialToday) { sdt.className = sdd.className = 'today'; }
-        dl.appendChild(sdt); dl.appendChild(sdd);
-      }
     });
+
+    var foot = document.getElementById('footer-hours');
+    var lines = STORES.map(function (s) {
+      var parts = [];
+      if (s.hours[1]) parts.push('I–V ' + range(s.hours[1]));
+      if (s.hours[6]) parts.push('VI ' + range(s.hours[6]));
+      if (s.hours[0]) parts.push('VII ' + range(s.hours[0]));
+      return s.name + ': ' + (parts.join(', ') || 'nedirbame');
+    });
+    lines.push(STORES.some(function (s) { return s.hours[0]; }) ? 'Valstybinių švenčių dienomis nedirbame' : 'VII ir valstybinių švenčių dienomis nedirbame');
+    var coming = STORES.map(function (s) { return comingUp(s).map(function (r) { return r[0] + ' ' + lowerFirst(r[1]); }); });
+    var same = coming.every(function (c) { return c.join('|') === coming[0].join('|'); });
+    if (same) lines = lines.concat(coming[0]);
+    else STORES.forEach(function (s, i) { coming[i].forEach(function (c) { lines.push(s.name + ': ' + lowerFirst(c)); }); });
+    foot.textContent = '';
+    lines.forEach(function (line) { var li = document.createElement('li'); li.textContent = line; foot.appendChild(li); });
   }
+
+  STORES.forEach(function (store) {
+    var p = document.querySelector('[data-phone="' + store.key + '"]');
+    if (!store.phone || !p) return;
+    var a = document.createElement('a');
+    a.href = 'tel:' + store.phone.replace(/[^0-9+]/g, '');
+    a.textContent = 'Tel. ' + store.phone;
+    p.appendChild(a);
+    p.hidden = false;
+  });
 
   function updateStatuses() {
     var anyClosed = false;
@@ -997,8 +1048,8 @@
     var yes = false, text, pop = node('span', 'pop');
     pop.setAttribute('role', 'tooltip');
     if (st.closed) {
-      text = store.name + ' uždaryta, atsidarome ' + store.reopenShort;
-      pop.textContent = 'Šiuo metu ' + store.loc + ' prekės neturime. Parduotuvė atsidaro ' + store.reopenLong + '.';
+      text = store.name + ' uždaryta, atsidarome ' + st.reopen;
+      pop.textContent = 'Šiuo metu ' + store.loc + ' prekės neturime. Parduotuvė atsidaro ' + st.reopen.replace(/\.$/, '') + '.';
     } else if (feedStore && feedStore.in_stock) {
       yes = true;
       text = store.loc + ' yra';
